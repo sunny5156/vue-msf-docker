@@ -424,7 +424,7 @@ RUN cd ${SRC_DIR} \
 #     && ln -s /usr/local/openssl/lib/libssl.so /usr/lib \
 #     && echo "/usr/local/openssl/ssl/lib" >> /etc/ld.so.conf
 
-RUN yum install -y mysql-server mysql mysql-devel  readline readline-devel 
+RUN yum install -y mysql-server mysql mysql-devel  readline readline-devel
 
 
 
