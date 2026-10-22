@@ -1,4 +1,4 @@
-FROM almalinux:8.8  AS builder
+FROM almalinux:9.8  AS builder
 
 ARG ARCH=
 
@@ -416,7 +416,7 @@ RUN cd $SRC_DIR \
 # -----------------------------------------------------------------------------
 # Install PHP
 # -----------------------------------------------------------------------------
-ENV phpVersion 8.3.30
+ENV phpVersion 8.3.36
 # ENV phpVersion 8.1.29 
 ENV PHP_INSTALL_DIR ${HOME}/php
 RUN cd ${SRC_DIR} \
@@ -770,46 +770,46 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 
 
-RUN \
-    # if [ "$ARCH" = "arm64" ]; then \
-        # echo "Building for arm64 architecture"; \
-    # else \
-        yum install -y  clang-devel protobuf-compiler \
-        --nogpgcheck 
-    # fi
-    # &&  source "/vuem-msf/.cargo/env" \
-# RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-RUN \
-    # if [ "$ARCH" = "arm64" ]; then \
-        # echo "Building for arm64 architecture"; \
-    # else \
-        # curl https://sh.rustup.rs -sSf |  sh -s -- -y 
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-    # fi
+# RUN \
+#     # if [ "$ARCH" = "arm64" ]; then \
+#         # echo "Building for arm64 architecture"; \
+#     # else \
+#         yum install -y  clang-devel protobuf-compiler \
+#         --nogpgcheck 
+#     # fi
+#     # &&  source "/vuem-msf/.cargo/env" \
+# # RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+# RUN \
+#     # if [ "$ARCH" = "arm64" ]; then \
+#         # echo "Building for arm64 architecture"; \
+#     # else \
+#         # curl https://sh.rustup.rs -sSf |  sh -s -- -y 
+#         curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+#     # fi
 
 
-# -----------------------------------------------------------------------------
-# Install PHP skywalking_agent extensions
-# -----------------------------------------------------------------------------
-ENV skywalkingAgentExtVersion 1.1.0
-RUN \
-    # if [ "$ARCH" = "arm64" ]; then \
-        # echo "Building for arm64 architecture"; \
-    # else \
-        cd ${SRC_DIR} \
-        # && export PATH=$PATH:/vue-msf/php/bin \/
-        # && ln -s /usr/openssl/include/openssl /usr/local/include \
-        && source "/vue-msf/.cargo/env" \
-        && rustup update \
-        && wget -q -O skywalking_agent-${skywalkingAgentExtVersion}.tgz https://pecl.php.net/get/skywalking_agent-${skywalkingAgentExtVersion}.tgz \
-        && tar -zxf skywalking_agent-${skywalkingAgentExtVersion}.tgz \
-        && cd skywalking_agent-${skywalkingAgentExtVersion} \
-        && ${PHP_INSTALL_DIR}/bin/phpize \
-        && ./configure --with-php-config=${PHP_INSTALL_DIR}/bin/php-config \
-        && make clean \
-        && make \
-        && make install \
-        && rm -rf /vue-msf/.rustup
+# # -----------------------------------------------------------------------------
+# # Install PHP skywalking_agent extensions
+# # -----------------------------------------------------------------------------
+# ENV skywalkingAgentExtVersion 1.1.0
+# RUN \
+#     # if [ "$ARCH" = "arm64" ]; then \
+#         # echo "Building for arm64 architecture"; \
+#     # else \
+#         cd ${SRC_DIR} \
+#         # && export PATH=$PATH:/vue-msf/php/bin \/
+#         # && ln -s /usr/openssl/include/openssl /usr/local/include \
+#         && source "/vue-msf/.cargo/env" \
+#         && rustup update \
+#         && wget -q -O skywalking_agent-${skywalkingAgentExtVersion}.tgz https://pecl.php.net/get/skywalking_agent-${skywalkingAgentExtVersion}.tgz \
+#         && tar -zxf skywalking_agent-${skywalkingAgentExtVersion}.tgz \
+#         && cd skywalking_agent-${skywalkingAgentExtVersion} \
+#         && ${PHP_INSTALL_DIR}/bin/phpize \
+#         && ./configure --with-php-config=${PHP_INSTALL_DIR}/bin/php-config \
+#         && make clean \
+#         && make \
+#         && make install \
+#         && rm -rf /vue-msf/.rustup
 
 # -----------------------------------------------------------------------------
 # Install PHP SkyAPM-php-sdk extensions
@@ -1003,7 +1003,7 @@ ADD config/.vimrc /root/
 ADD rpm/js-1.8.5-31.el8.x86_64.rpm /vue-msf/src/
 
 RUN chmod a+x /run.sh \
-    #&& yum install -y procps /vue-msf/src/js-1.8.5-31.el8.x86_64.rpm \
+    && yum install -y procps /vue-msf/src/js-1.8.5-31.el8.x86_64.rpm \
 	&& chmod a+x ${PHP_INSTALL_DIR}/bin/checkstyle \
     && chmod a+x ${PHP_INSTALL_DIR}/bin/mergeCoverReport \
     && ln -s /usr/libexec/git-core/git-remote-http /bin/ \
@@ -1046,7 +1046,7 @@ welcome sfc xi'an wolf team ! \n\
 \033[45;30mBUILD_TIME:\033[0m ${build_time}" > /etc/motd
 
 # 压缩合并
-FROM almalinux:8.8 
+FROM almalinux:9.8 
 
 COPY --from=builder / / 
 
