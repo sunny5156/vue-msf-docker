@@ -4,6 +4,9 @@
 if [ -f /etc/bashrc ]; then
         . /etc/bashrc
 fi
+if [ -f /etc/bash.bashrc ]; then
+        . /etc/bash.bashrc
+fi
 
 # User specific aliases and functions
 PATH=$PATH:$HOME/bin:$HOME/php/bin:$HOME/nginx/sbin:$HOME/memcached/bin:$HOME/redis/bin

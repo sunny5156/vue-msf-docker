@@ -66,7 +66,8 @@ su - super -c 'source /etc/profile'
 echo 'supervisord -c /vue-msf/supervisor/supervisord.conf'
 nohup supervisord -c /vue-msf/supervisor/supervisord.conf >/dev/null 2>&1 & 
 
-echo '/etc/init.d/sshd start'
-#/etc/init.d/sshd start
-chmod 744 /var/empty/sshd 
+echo '/usr/sbin/sshd -D'
+mkdir -p /run/sshd /var/empty/sshd
+chmod 755 /run/sshd
+chmod 744 /var/empty/sshd 2>/dev/null || true
 /usr/sbin/sshd -D

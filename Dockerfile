@@ -1,34 +1,34 @@
-FROM almalinux:9.8  AS builder
+FROM ubuntu:26.04  AS builder
 
 ARG ARCH=
 
 MAINTAINER sunny5156 <sunny5156@qq.com>
 
-# -----------------------------------------------------------------------------
-# Try to fix Almalinux8 docker Dbus 
-# -----------------------------------------------------------------------------
-
-#RUN yum clean all && yum swap -y fakesystemd systemd
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=Asia/Singapore
+ENV HOME /vue-msf
+ENV SRC_DIR $HOME/src
 
 # -----------------------------------------------------------------------------
 # Make src dir
 # -----------------------------------------------------------------------------
-ENV HOME /vue-msf
-ENV SRC_DIR $HOME/src
 RUN mkdir -p ${SRC_DIR}
 
 # -----------------------------------------------------------------------------
-# Install Development tools {epel-release}
+# Install Development tools
 # -----------------------------------------------------------------------------
-RUN rpm --import /etc/pki/rpm-gpg/RPM* \
-    && curl -s --location https://rpm.nodesource.com/setup_24.x | bash - \
-    && yum -y install wget epel-release \
-    gcc gcc-c++ gcc-toolset-13 cmake zlib zlib-devel  \
-    sqlite-devel net-tools python312 python3.12-pip python3.12-devel\
-    --nogpgcheck \
-    && rm -rf /var/cache/{yum,ldconfig}/* \
-    && rm -rf /etc/ld.so.cache \
-    && yum clean all
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget gnupg apt-transport-https \
+        build-essential gcc g++ make cmake pkg-config \
+        zlib1g zlib1g-dev libsqlite3-dev net-tools \
+        python3 python3-pip python3-dev python3-venv python-is-python3 \
+        tzdata \
+    && curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /usr/share/keyrings/nodesource.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" > /etc/apt/sources.list.d/nodesource.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
 
    
 # -----------------------------------------------------------------------------
@@ -57,103 +57,87 @@ RUN rpm --import /etc/pki/rpm-gpg/RPM* \
 # -----------------------------------------------------------------------------
 # Devel libraries for delelopment tools like php & nginx ...
 # -----------------------------------------------------------------------------
-RUN echo 1 \
-    # && sed -i "s|failovermethod=priority|#failovermethod=priority|g" /etc/yum.repos.d/nodesource-el8.repo \
-    && yum -y install \
-	lrzsz psmisc lemon \
-    tar gzip \
-    bzip2 \
-    # bzip2-devel \
-    unzip zip \
-    # file \
-    perl \
-    # perl-WWW-Curl perl-devel perl-ExtUtils-Embed perl-CPAN  \
-    pcre pcre-devel \
-    openssh openssh-server \
-    sudo \
-    vim git git-core \
-    expat expat-devel \
-    # ca-certificates \
-    # m4 \
-    gd gd-devel \
-    libjpeg libjpeg-devel \
-    libpng libpng-devel \
-    libevent libevent-devel \
-    freetype freetype-devel \
-    libtool libtool-ltdl-devel \
-    libxml2 libxml2-devel \
-    unixODBC unixODBC-devel \
-    libxslt libxslt-devel \
-    libmcrypt libmcrypt-devel \
-    freetds freetds-devel \
-    curl-devel gettext-devel \
-    openldap openldap-devel \
-    libc-client-devel \
-    jemalloc jemalloc-devel \
-    inotify-tools \
-    nodejs apr-util \
-    # yum-utils \
-    tree \
-    iftop htop \
-    net-snmp-devel diffutils\
-    libzip libzip-devel \
-    openssl openssl-devel \
-    automake autoconf \
-    boost-devel \
-    iproute \
-    --nogpgcheck \
-    && ln -s /usr/lib64/libc-client.so /usr/lib/libc-client.so \
-    && rm -rf /var/cache/{yum,ldconfig}/* \
-    && rm -rf /etc/ld.so.cache \
-    && yum clean all
-    
-RUN \
-    rpm --import https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux \
-    && yum --enablerepo=powertools install -y \
-    libyaml libyaml-devel \
-    oniguruma oniguruma-devel \
-    libmemcached libmemcached-devel \
-    libmcrypt libmcrypt-devel \
-    libicu libicu-devel \
-    liburing liburing-devel \
-    libssh2 libssh2-devel
-    # gmp gmp-devel  #大数据 parquet 
-    # && find / -name "libicu*" 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        lrzsz psmisc lemon \
+        tar gzip bzip2 libbz2-dev \
+        unzip zip \
+        perl \
+        libpcre2-dev \
+        openssh-client openssh-server \
+        sudo \
+        vim git \
+        libexpat1-dev \
+        libgd-dev \
+        libjpeg-dev \
+        libpng-dev \
+        libwebp-dev \
+        libevent-dev \
+        libfreetype6-dev \
+        libtool libltdl-dev \
+        libxml2-16 libxml2-dev \
+        unixodbc unixodbc-dev \
+        libxslt1-dev \
+        freetds-dev \
+        libcurl4-openssl-dev gettext \
+        libldap2-dev libsasl2-dev \
+        libjemalloc-dev \
+        inotify-tools \
+        libaprutil1t64 \
+        tree \
+        iftop htop \
+        libsnmp-dev diffutils \
+        libzip-dev \
+        openssl libssl-dev \
+        automake autoconf bison \
+        libboost-dev \
+        iproute2 \
+        libyaml-dev \
+        libonig-dev \
+        libmemcached-dev \
+        libicu-dev \
+        liburing-dev \
+        libssh2-1-dev \
+        libsodium-dev \
+        libmhash-dev \
+        procps \
+        locales \
+    && (apt-get install -y --no-install-recommends libpcre3-dev || true) \
+    && (apt-get install -y --no-install-recommends libmcrypt-dev || true) \
+    && (apt-get install -y --no-install-recommends libc-client2007e-dev || apt-get install -y --no-install-recommends libc-client-dev || true) \
+    && if [ -e /usr/lib/x86_64-linux-gnu/libc-client.so ]; then ln -sf /usr/lib/x86_64-linux-gnu/libc-client.so /usr/lib/libc-client.so; fi \
+    && if [ ! -e /usr/lib64 ]; then ln -s /usr/lib/x86_64-linux-gnu /usr/lib64; fi \
+    && rm -rf /var/lib/apt/lists/* 
 
 
 # -----------------------------------------------------------------------------
-# python3 yum error ,change python pip link Python PIP & Supervisor distribute
+# Python PIP & Supervisor
 # -----------------------------------------------------------------------------
-RUN cd /usr/bin \
-    # grep '#! /usr/bin/python' -rl /usr/libexec/urlgrabber-ext-down | xargs sed -i "s/#! \/usr\/bin\/python/#!\/usr\/bin\/python2/g" \
-    # && grep '#!/usr/bin/python' -rl /usr/bin/yum  | xargs sed -i "s/#!\/usr\/bin\/python/#!\/usr\/bin\/python2/g" \
-    # && rm -f python pip \
-    # && ls -alh /usr/bin/ \
-    && ln -s /usr/bin/python3.12 /usr/bin/python \
-    && ln -s /usr/bin/pip3.12 /usr/bin/pip \
-    && pip install supervisor==4.2.5
+RUN ln -sf /usr/bin/python3 /usr/bin/python \
+    && ln -sf /usr/bin/pip3 /usr/bin/pip \
+    && pip install --break-system-packages supervisor==4.3.0
 
 
 # -----------------------------------------------------------------------------
 # Update yarn and Update npm , install apidoc nodemon
 # ----------------------------------------------------------------------------- 
 
-RUN curl --silent --location https://dl.yarnpkg.com/rpm/yarn.repo | tee /etc/yum.repos.d/yarn.repo \
-    && yum install -y yarn 
+RUN npm install -g yarn
     # && npm i npm@latest -g 
     # && npm install apidoc nodemon -g　
 
 # -----------------------------------------------------------------------------
 # Configure, timezone/sshd/passwd/networking , Config root , add super
 # -----------------------------------------------------------------------------
-# WARNING: 'UsePAM no' is not supported in Red Hat Enterprise Linux and may cause several problems.
 RUN ln -sf /usr/share/zoneinfo/Asia/Singapore /etc/localtime \
+    && echo "Asia/Singapore" > /etc/timezone \
 	&& echo "root:123456" | chpasswd \
-    && ssh-keygen -q -t rsa -b 4096 -f /etc/ssh/ssh_host_rsa_key -N '' \ 
-	&& ssh-keygen -q -t ecdsa -f /etc/ssh/ssh_host_ecdsa_key -N '' \
-	&& ssh-keygen -t ed25519 -f /etc/ssh/ssh_host_ed25519_key -N '' \
+    && mkdir -p /run/sshd /var/empty/sshd /etc/ssh/sshd_config.d \
+    && chmod 755 /run/sshd \
+    && ssh-keygen -A \
 	&& sed -i "s/GSSAPIAuthentication yes/GSSAPIAuthentication no/g" /etc/ssh/ssh_config \
-    && adduser super \
+    && printf '%s\n' 'PasswordAuthentication yes' 'PermitRootLogin yes' 'UsePAM yes' 'PrintMotd yes' > /etc/ssh/sshd_config.d/99-vue-msf.conf \
+    && useradd -m -s /bin/bash super \
     && echo "super:123456" | chpasswd \
     && echo "super  ALL=(ALL)  NOPASSWD: ALL" >> /etc/sudoers 
 
@@ -420,7 +404,7 @@ ENV phpVersion 8.3.36
 # ENV phpVersion 8.1.29 
 ENV PHP_INSTALL_DIR ${HOME}/php
 RUN cd ${SRC_DIR} \
-    && export PKG_CONFIG_PATH="/usr/lib64/pkgconfig" \
+    && export PKG_CONFIG_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/lib/pkgconfig:/usr/lib64/pkgconfig" \
     && wget -q -O php-${phpVersion}.tar.gz https://www.php.net/distributions/php-${phpVersion}.tar.gz \
     && tar xzf php-${phpVersion}.tar.gz \
     && cd php-${phpVersion} \
@@ -432,7 +416,7 @@ RUN cd ${SRC_DIR} \
        --with-config-file-path=${PHP_INSTALL_DIR}/etc \
        --with-config-file-scan-dir=${PHP_INSTALL_DIR}/etc/php.d \
        --sysconfdir=${PHP_INSTALL_DIR}/etc \
-       --with-libdir=lib64 \
+       --with-libdir=lib/x86_64-linux-gnu \
        --enable-fd-setsize=65536 \
        --enable-mysqlnd \
        --with-zip \
@@ -538,8 +522,8 @@ RUN cd ${SRC_DIR} \
     # && yum install -y librabbitmq-devel \ 
     && wget -q -O amqp-${amqpExtVersion}.tgz https://pecl.php.net/get/amqp-${amqpExtVersion}.tgz\
     && tar zxf amqp-${amqpExtVersion}.tgz \
-    && cp -r /usr/local/lib64/* /usr/local/lib \
-    # && ldconfig \
+    && if [ -d /usr/local/lib64 ]; then cp -r /usr/local/lib64/* /usr/local/lib/; fi \
+    && ldconfig \
     && cd amqp-${amqpExtVersion} \
     # && cp ${SRC_DIR}/rabbitmq-c-${rabbitmqcExtVersion}/librabbitmq/amqp_ssl_socket.h . \
     && ${PHP_INSTALL_DIR}/bin/phpize \
@@ -630,14 +614,12 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 ENV memcachedExtVersion 3.4.0
 RUN cd ${SRC_DIR} \
-    && mkdir -p /usr/lib/x86_64-linux-gnu/include/libmemcached \
-    && ln -s /usr/include/libmemcached/memcached.h /usr/lib/x86_64-linux-gnu/include/libmemcached/memcached.h \
     && wget -q -O memcached-${memcachedExtVersion}.tgz https://pecl.php.net/get/memcached-${memcachedExtVersion}.tgz \
     && tar xzf memcached-${memcachedExtVersion}.tgz \
     && cd memcached-${memcachedExtVersion} \
     && ${PHP_INSTALL_DIR}/bin/phpize \
     && ./configure --enable-memcached --with-php-config=${PHP_INSTALL_DIR}/bin/php-config \
-       --with-libmemcached-dir="/usr/lib/x86_64-linux-gnu" --disable-memcached-sasl 1>/dev/null \
+       --with-libmemcached-dir=/usr --disable-memcached-sasl 1>/dev/null \
     && make 1>/dev/null \
     && make install \
     && rm -rf ${SRC_DIR}/memcached-*
@@ -675,7 +657,6 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 ENV libsodiumExtVersion 2.0.23
 RUN cd ${SRC_DIR} \
-    && yum install -y  libsodium libsodium-devel \
     && wget -q -O libsodium-${libsodiumExtVersion}.tgz https://pecl.php.net/get/libsodium-${libsodiumExtVersion}.tgz \
     && tar zxf libsodium-${libsodiumExtVersion}.tgz\
     && cd libsodium-${libsodiumExtVersion} \
@@ -706,12 +687,12 @@ RUN cd ${SRC_DIR} \
     && tar zxf swoole-${swooleExtVersion}.tar.gz \
     && cd swoole-src-${swooleExtVersion}/ \
     && ${PHP_INSTALL_DIR}/bin/phpize \
-    && export PKG_CONFIG_PATH="/usr/lib/pkgconfig:/usr/lib64/pkgconfig" \
+    && export PKG_CONFIG_PATH="/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/lib/pkgconfig:/usr/lib64/pkgconfig" \
     && ./configure --with-php-config=${PHP_INSTALL_DIR}/bin/php-config  \
     --enable-http2 \
     # --enable-sockets \
     --enable-openssl \
-    --with-openssl-dir=/usr/local/openssl/ \
+    --with-openssl-dir=/usr \
     --enable-mysqlnd  \
     --with-swoole-ssh2 \
     --enable-iouring \
@@ -729,7 +710,7 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 # Install PHP inotify extensions
 # -----------------------------------------------------------------------------
-ENV inotifyExtVersion 3.0.1
+ENV inotifyExtVersion 3.0.0
 RUN cd ${SRC_DIR} \
     && wget -q -O inotify-${inotifyExtVersion}.tgz https://pecl.php.net/get/inotify-${inotifyExtVersion}.tgz \
     && tar zxf inotify-${inotifyExtVersion}.tgz \
@@ -976,9 +957,9 @@ RUN cd ${SRC_DIR} \
 # Install  ffmpeg  x264
 # -----------------------------------------------------------------------------
 
-RUN  yum install -y  http://mirrors.ustc.edu.cn/rpmfusion/free/el/rpmfusion-free-release-8.noarch.rpm \
-        && yum install -y  --enablerepo=powertools SDL2 \
-        && yum install -y ffmpeg x264
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg x264 libsdl2-2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 # -----------------------------------------------------------------------------
 # Install gocronx
 # -----------------------------------------------------------------------------
@@ -1000,22 +981,17 @@ ADD config/.bashrc /root/
 ADD config/.vimrc /root/
 # COPY config/motd /etc/motd
 
-ADD rpm/js-1.8.5-31.el8.x86_64.rpm /vue-msf/src/
-
 RUN chmod a+x /run.sh \
-    && yum install -y procps /vue-msf/src/js-1.8.5-31.el8.x86_64.rpm \
 	&& chmod a+x ${PHP_INSTALL_DIR}/bin/checkstyle \
     && chmod a+x ${PHP_INSTALL_DIR}/bin/mergeCoverReport \
-    && ln -s /usr/libexec/git-core/git-remote-http /bin/ \
-    && ln -s /usr/libexec/git-core/git-remote-https /bin/ \
+    && ln -sf /usr/lib/git-core/git-remote-http /bin/ \
+    && ln -sf /usr/lib/git-core/git-remote-https /bin/ \
+    && ln -sf /usr/bin/node /usr/local/bin/js \
     && git config --global user.email "vue-msf@admin.com" \
     && git config --global user.name "vue-msf" \
     && curl -s -L https://raw.githubusercontent.com/micha/jsawk/master/jsawk > /usr/local/bin/jsawk \
 	&& chmod 755 /usr/local/bin/jsawk \
-    && rm -rf ${SRC_DIR}/* \
-    && yum --enablerepo=powertools install -y \
-    libicu libicu-devel \
-    && yum clean all
+    && rm -rf ${SRC_DIR}/*
 
 
 # -----------------------------------------------------------------------------
@@ -1025,28 +1001,29 @@ RUN chmod a+x /run.sh \
 ARG base_image_project
 ARG base_image_version
 
-RUN echo -e "# Default limit for number of user's processes to prevent \n\
+RUN mkdir -p /etc/security/limits.d \
+    && echo  "# Default limit for number of user's processes to prevent \n\
 # accidental fork bombs. \n\
 # See rhbz #432903 for reasoning. \n\
 * soft nofile 65535 \n\
 * hard nofile 65535 \n\
 * hard nproc 65535 \n\
 * soft nproc 65535 " > /etc/security/limits.d/20-nproc.conf \
-    && echo -e 'PATH=$PATH:/vue-msf/php/bin \nPATH=$PATH:/vue-msf/php/sbin \nPATH=$PATH:/vue-msf/nginx/bin/ \nPATH=$PATH:/vue-msf/sbin/ \nPATH=$PATH:/vue-msf/redis/bin \nexport PATH \n' >> /etc/profile \
-    && source /etc/profile \
+    && echo  'PATH=$PATH:/vue-msf/php/bin \nPATH=$PATH:/vue-msf/php/sbin \nPATH=$PATH:/vue-msf/nginx/bin/ \nPATH=$PATH:/vue-msf/sbin/ \nPATH=$PATH:/vue-msf/redis/bin \nexport PATH \n' >> /etc/profile \
+    && . /etc/profile \
     && export build_time=$(date '+%Y/%m/%d %H:%M:%S') \
-    && echo -e "${base_image_project}:${base_image_version}" > /.base_image_version \
-    && echo -e "\n\
+    && echo  "${base_image_project}:${base_image_version}" > /.base_image_version \
+    && echo  "\n\
 \033[46;30m  _      __     _____  ______              \033[0m \n\
 \033[46;30m | | /| / /__  / / _/ /_  __/__ ___ ___ _  \033[0m \n\
 \033[46;30m | |/ |/ / _ \/ / _/   / / / -_) _  /  ' \ \033[0m \n\
 \033[46;30m |__/|__/\___/_/_/    /_/  \__/\_,_/_/_/_/ \033[0m \n\n\n\
-welcome sfc xi'an wolf team ! \n\
+welcome to xi'an wolf team ! \n\
 \033[45;30mBASE_IMAGE:\033[0m ${base_image_project}:${base_image_version} \n\
 \033[45;30mBUILD_TIME:\033[0m ${build_time}" > /etc/motd
 
 # 压缩合并
-FROM almalinux:9.8 
+FROM ubuntu:26.04 
 
 COPY --from=builder / / 
 
