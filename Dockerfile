@@ -1,4 +1,4 @@
-FROM almalinux:9.8  AS builder
+FROM almalinux:10.3  AS builder
 
 ARG ARCH=
 
@@ -21,9 +21,9 @@ RUN mkdir -p ${SRC_DIR}
 # Install Development tools {epel-release}
 # -----------------------------------------------------------------------------
 RUN rpm --import /etc/pki/rpm-gpg/RPM* \
-    && curl -s --location https://rpm.nodesource.com/setup_24.x | bash - \
+    && curl -s --location https://rpm.nodesource.com/setup_26.x | bash - \
     && yum -y install wget epel-release \
-    gcc gcc-c++ gcc-toolset-13 cmake zlib zlib-devel  \
+    gcc gcc-c++ cmake zlib zlib-devel  \
     sqlite-devel net-tools python312 python3.12-pip python3.12-devel\
     --nogpgcheck \
     && rm -rf /var/cache/{yum,ldconfig}/* \
@@ -60,7 +60,7 @@ RUN rpm --import /etc/pki/rpm-gpg/RPM* \
 RUN echo 1 \
     # && sed -i "s|failovermethod=priority|#failovermethod=priority|g" /etc/yum.repos.d/nodesource-el8.repo \
     && yum -y install \
-	lrzsz psmisc lemon \
+	lrzsz psmisc \
     tar gzip \
     bzip2 \
     # bzip2-devel \
@@ -68,15 +68,15 @@ RUN echo 1 \
     # file \
     perl \
     # perl-WWW-Curl perl-devel perl-ExtUtils-Embed perl-CPAN  \
-    pcre pcre-devel \
+    pcre2 pcre2-devel \
     openssh openssh-server \
     sudo \
-    vim git git-core \
+    vim-enhanced git git-core \
     expat expat-devel \
     # ca-certificates \
     # m4 \
     gd gd-devel \
-    libjpeg libjpeg-devel \
+    libjpeg-turbo libjpeg-turbo-devel \
     libpng libpng-devel \
     libevent libevent-devel \
     freetype freetype-devel \
@@ -84,11 +84,9 @@ RUN echo 1 \
     libxml2 libxml2-devel \
     unixODBC unixODBC-devel \
     libxslt libxslt-devel \
-    libmcrypt libmcrypt-devel \
     freetds freetds-devel \
-    curl-devel gettext-devel \
+    libcurl-devel gettext-devel \
     openldap openldap-devel \
-    libc-client-devel \
     jemalloc jemalloc-devel \
     inotify-tools \
     nodejs apr-util \
@@ -102,18 +100,15 @@ RUN echo 1 \
     boost-devel \
     iproute \
     --nogpgcheck \
-    && ln -s /usr/lib64/libc-client.so /usr/lib/libc-client.so \
     && rm -rf /var/cache/{yum,ldconfig}/* \
     && rm -rf /etc/ld.so.cache \
     && yum clean all
     
 RUN \
-    rpm --import https://repo.almalinux.org/almalinux/RPM-GPG-KEY-AlmaLinux \
-    && yum --enablerepo=powertools install -y \
+    yum --enablerepo=crb install -y \
     libyaml libyaml-devel \
     oniguruma oniguruma-devel \
-    libmemcached libmemcached-devel \
-    libmcrypt libmcrypt-devel \
+    libmemcached-awesome libmemcached-awesome-devel \
     libicu libicu-devel \
     liburing liburing-devel \
     libssh2 libssh2-devel
@@ -129,8 +124,8 @@ RUN cd /usr/bin \
     # && grep '#!/usr/bin/python' -rl /usr/bin/yum  | xargs sed -i "s/#!\/usr\/bin\/python/#!\/usr\/bin\/python2/g" \
     # && rm -f python pip \
     # && ls -alh /usr/bin/ \
-    && ln -s /usr/bin/python3.12 /usr/bin/python \
-    && ln -s /usr/bin/pip3.12 /usr/bin/pip \
+    && ln -sf /usr/bin/python3.12 /usr/bin/python \
+    && ln -sf /usr/bin/pip3.12 /usr/bin/pip \
     && pip install supervisor==4.2.5
 
 
@@ -161,7 +156,7 @@ RUN ln -sf /usr/share/zoneinfo/Asia/Singapore /etc/localtime \
 # -----------------------------------------------------------------------------
 # Install Nginx
 # ----------------------------------------------------------------------------- 
-ENV nginxVersion 1.30.0
+ENV nginxVersion 1.31.11
 ENV NGINX_INSTALL_DIR ${HOME}/nginx
 RUN cd ${SRC_DIR} \
     && wget -q -O nginx-${nginxVersion}.tar.gz  http://nginx.org/download/nginx-${nginxVersion}.tar.gz \
@@ -416,7 +411,7 @@ RUN cd $SRC_DIR \
 # -----------------------------------------------------------------------------
 # Install PHP
 # -----------------------------------------------------------------------------
-ENV phpVersion 8.3.36
+ENV phpVersion 8.5.14
 # ENV phpVersion 8.1.29 
 ENV PHP_INSTALL_DIR ${HOME}/php
 RUN cd ${SRC_DIR} \
@@ -515,7 +510,7 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 # Install PHP Rabbitmq extensions
 # -----------------------------------------------------------------------------
-ENV rabbitmqcExtVersion 0.13.0
+ENV rabbitmqcExtVersion 0.15.0
 RUN cd ${SRC_DIR} \
     # && wget -q -O rabbitmq-c-${rabbitmqcExtVersion}.tar.gz https://github.com/alanxz/rabbitmq-c/releases/download/v${rabbitmqcExtVersion}/rabbitmq-c-${rabbitmqcExtVersion}.tar.gz \
     && wget -q -O rabbitmq-c-${rabbitmqcExtVersion}.tar.gz https://github.com/alanxz/rabbitmq-c/archive/refs/tags/v${rabbitmqcExtVersion}.tar.gz \
@@ -630,14 +625,12 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 ENV memcachedExtVersion 3.4.0
 RUN cd ${SRC_DIR} \
-    && mkdir -p /usr/lib/x86_64-linux-gnu/include/libmemcached \
-    && ln -s /usr/include/libmemcached/memcached.h /usr/lib/x86_64-linux-gnu/include/libmemcached/memcached.h \
     && wget -q -O memcached-${memcachedExtVersion}.tgz https://pecl.php.net/get/memcached-${memcachedExtVersion}.tgz \
     && tar xzf memcached-${memcachedExtVersion}.tgz \
     && cd memcached-${memcachedExtVersion} \
     && ${PHP_INSTALL_DIR}/bin/phpize \
     && ./configure --enable-memcached --with-php-config=${PHP_INSTALL_DIR}/bin/php-config \
-       --with-libmemcached-dir="/usr/lib/x86_64-linux-gnu" --disable-memcached-sasl 1>/dev/null \
+       --with-libmemcached-dir="/usr" --disable-memcached-sasl 1>/dev/null \
     && make 1>/dev/null \
     && make install \
     && rm -rf ${SRC_DIR}/memcached-*
@@ -711,7 +704,6 @@ RUN cd ${SRC_DIR} \
     --enable-http2 \
     # --enable-sockets \
     --enable-openssl \
-    --with-openssl-dir=/usr/local/openssl/ \
     --enable-mysqlnd  \
     --with-swoole-ssh2 \
     --enable-iouring \
@@ -744,7 +736,7 @@ RUN cd ${SRC_DIR} \
 # -----------------------------------------------------------------------------
 # Install PHP mongodb extensions
 # -----------------------------------------------------------------------------
-ENV mongodbExtVersion 1.21.5
+ENV mongodbExtVersion 2.6.0
 RUN cd ${SRC_DIR} \
     # && export PATH=$PATH:/vue-msf/php/bin \/
     # && ln -s /usr/openssl/include/openssl /usr/local/include \
@@ -976,9 +968,7 @@ RUN cd ${SRC_DIR} \
 # Install  ffmpeg  x264
 # -----------------------------------------------------------------------------
 
-RUN  yum install -y  http://mirrors.ustc.edu.cn/rpmfusion/free/el/rpmfusion-free-release-8.noarch.rpm \
-        && yum install -y  --enablerepo=powertools SDL2 \
-        && yum install -y ffmpeg x264
+RUN  yum install -y ffmpeg-free
 # -----------------------------------------------------------------------------
 # Install gocronx
 # -----------------------------------------------------------------------------
@@ -1013,7 +1003,7 @@ RUN chmod a+x /run.sh \
     && curl -s -L https://raw.githubusercontent.com/micha/jsawk/master/jsawk > /usr/local/bin/jsawk \
 	&& chmod 755 /usr/local/bin/jsawk \
     && rm -rf ${SRC_DIR}/* \
-    && yum --enablerepo=powertools install -y \
+    && yum --enablerepo=crb install -y \
     libicu libicu-devel \
     && yum clean all
 
@@ -1041,12 +1031,12 @@ RUN echo -e "# Default limit for number of user's processes to prevent \n\
 \033[46;30m | | /| / /__  / / _/ /_  __/__ ___ ___ _  \033[0m \n\
 \033[46;30m | |/ |/ / _ \/ / _/   / / / -_) _  /  ' \ \033[0m \n\
 \033[46;30m |__/|__/\___/_/_/    /_/  \__/\_,_/_/_/_/ \033[0m \n\n\n\
-welcome sfc xi'an wolf team ! \n\
+welcome wolf team ! \n\
 \033[45;30mBASE_IMAGE:\033[0m ${base_image_project}:${base_image_version} \n\
 \033[45;30mBUILD_TIME:\033[0m ${build_time}" > /etc/motd
 
 # 压缩合并
-FROM almalinux:9.8 
+FROM almalinux:10.3 
 
 COPY --from=builder / / 
 
